@@ -4567,6 +4567,10 @@ document.addEventListener("DOMContentLoaded", () => {
   /* Сам барабан (2026-11-30 вынесен отдельно: им же крутятся посты 1:1 и 4:5 Home Market).
      o.rows — колец, o.ratio — высота карточки к ширине, o.pool() — список { src, full },
      o.open(index) — открыть карточку большой, o.fit — карточки мельче, чтобы все кольца помещались в экран */
+  // Высота окна, которая не прыгает: на телефоне адресная строка при прокрутке меняет innerHeight,
+  // а барабан от этого перестраивался бы. Обновляется только при смене ширины (2026-11-30)
+  const stableVH = (() => { let w = 0, h = 0; return () => { if (window.innerWidth !== w) { w = window.innerWidth; h = window.innerHeight; } return h; }; })();
+
   function drumCore(view, hint, o) {
     const stepAngle = 360 / DRUM_PANELS;
     const degPerRad = 180 / Math.PI;
@@ -4624,7 +4628,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (o.edges) grow = edgeScale(width, panelWidth);
           // с открытыми углами блок может занять почти весь экран, иначе средние посты мелкие
           const share = o.edges ? (phone ? 0.8 : 0.95) : (phone ? 0.62 : 0.78);
-          const fitW = (window.innerHeight * share - 64) / (ROWS * (o.ratio + 0.07) * grow);
+          const fitW = (stableVH() * share - 64) / (ROWS * (o.ratio + 0.07) * grow);
           panelWidth = Math.max(phone ? 92 : 110, Math.min(200, width * (phone ? 0.3 : 0.17), fitW));
         }
       }
@@ -4797,6 +4801,89 @@ document.addEventListener("DOMContentLoaded", () => {
       open: (index) => openLightbox(list, index, instagram),
     });
   }
+
+  /* ---------- Окна как страницы: история браузера и телефон (2026-11-30, его просьба) ----------
+     1) Каждый открытый слой - окно проекта, кейс внутри него, ленты Reels, большой просмотр картинки -
+        получает свою запись в истории браузера. Жест «назад» (свайп от края на iPhone, кнопка «назад»)
+        закрывает верхний слой, а не уводит с сайта.
+     2) На телефоне (до 640 px) окно проекта - как новая страница: сайт под ним скрыт и не работает,
+        после закрытия страница возвращается туда же, где была.
+     3) При просмотре картинки фон не прокручивается: движение пальца гасится, кроме мест, где есть своя прокрутка */
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";   // место на странице возвращаем сами (pageY)
+  let navDepth = 0;          // сколько наших записей сейчас в истории
+  let navIgnore = 0;         // сколько ближайших popstate вызвали мы сами
+  let navTimer = 0;
+  let navInPop = false;
+  function layersOpen() {
+    let n = 0;
+    if (modal.classList.contains("is-open")) n += 1 + modalHistory.length;
+    if (wallEl.classList.contains("is-open")) n += 1;
+    if (lightbox.classList.contains("is-open")) n += 1;
+    return n;
+  }
+  // Подогнать историю под открытые слои. Отложено на кадр: closeModal закрывает сразу несколько слоёв
+  function syncNav() {
+    if (navInPop) return;
+    clearTimeout(navTimer);
+    navTimer = setTimeout(() => {
+      const want = layersOpen();
+      while (navDepth < want) history.pushState({ pf: ++navDepth }, "");
+      if (navDepth > want) {
+        navIgnore++;
+        history.go(want - navDepth);
+        navDepth = want;
+      }
+    }, 0);
+  }
+  window.addEventListener("popstate", (event) => {
+    if (navIgnore > 0) { navIgnore--; return; }
+    const target = (event.state && event.state.pf) || 0;
+    navInPop = true;
+    let guard = 10;
+    while (layersOpen() > target && guard--) {
+      if (lightbox.classList.contains("is-open")) closeLightbox();
+      else if (wallEl.classList.contains("is-open")) closeReelsWall();
+      else if (modalHistory.length) goBack();
+      else closeModal();
+    }
+    navInPop = false;
+    navDepth = Math.min(target, layersOpen());
+  });
+
+  // Окно проекта на телефоне - отдельная страница
+  const phonePage = () => window.matchMedia("(max-width: 640px)").matches;
+  let pageY = 0;
+  new MutationObserver(() => {
+    const open = modal.classList.contains("is-open");
+    const root = document.documentElement;
+    const was = root.classList.contains("page-open");
+    if (open && !was && phonePage()) {
+      pageY = window.scrollY;
+      root.classList.add("page-open");
+    } else if (!open && was) {
+      root.classList.remove("page-open");
+      window.scrollTo({ top: pageY, behavior: "instant" });
+    }
+    syncNav();
+  }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(syncNav).observe(lightbox, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(syncNav).observe(wallEl, { attributes: true, attributeFilter: ["class"] });
+  // кейс внутри окна (переход из списка) меняет содержимое - тоже запись в истории
+  new MutationObserver(syncNav).observe(modalBody, { childList: true });
+
+  // Просмотр картинки: фон не прокручивается и не трясётся (на iPhone overflow: hidden у body этого не держит)
+  const LB_SCROLL = ".insta__comments, .lightbox__stage--insta, .lightbox__stage--scroll";
+  // Горизонтальное движение пальца - всегда наше (листание): иначе браузер принимает его за жест «назад»
+  // и уходит с сайта (так было в Telegram). Вертикальное - только там, где у просмотра своя прокрутка
+  let lbTX = 0, lbTY = 0;
+  lightbox.addEventListener("touchstart", (event) => {
+    lbTX = event.touches[0].clientX; lbTY = event.touches[0].clientY;
+  }, { passive: true });
+  lightbox.addEventListener("touchmove", (event) => {
+    const t = event.touches[0];
+    const horizontal = Math.abs(t.clientX - lbTX) > Math.abs(t.clientY - lbTY);
+    if (horizontal || !event.target.closest(LB_SCROLL)) event.preventDefault();
+  }, { passive: false });
 });
 
 /* О себе: раскрывающиеся блоки (2026-11-15). Кнопка открывает свой блок, остальные закрываются; повторный клик закрывает */
@@ -5113,7 +5200,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (over > 0) html.style.setProperty("--wk-row", Math.max(150, Math.floor(280 - over / rows)) + "px");
   }
   fitWorks();
-  window.addEventListener("resize", fitWorks);
+  // 2026-11-30: на телефоне при прокрутке вниз прячется адресная строка и меняется высота окна -
+  // ряды перестраивались прямо во время прокрутки (дёргалось). Пересчёт только при смене ширины
+  let worksW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === worksW && window.matchMedia("(pointer: coarse)").matches) return;
+    worksW = window.innerWidth;
+    fitWorks();
+  });
   if (document.fonts) document.fonts.ready.then(fitWorks);
   works && works.addEventListener("click", (e) => { if (e.target.closest(".pill")) requestAnimationFrame(fitWorks); });
   const DUR = 850;                              // время наезда, мс
@@ -5343,6 +5437,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // 6. Шапка: при загрузке камера «отъезжает», при прокрутке картинка отстаёт и темнеет, текст уходит вверх
   const hero = document.getElementById("hero");
+  const phoneTouch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;   // телефон: шапка без эффекта ухода
   const scene = hero && hero.querySelector(".hero__scene");
   if (scene) {
     const shade = document.createElement("div");
@@ -5392,9 +5487,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const n = Math.round(k * ws.length);
         for (; lit < n; lit++) ws[lit].classList.add("on");
       }
-      if (hero) {
+      // 2026-11-30: переменная ставится на саму шапку, а не на <html> - иначе каждый кадр прокрутки
+      // браузер пересчитывал стили всей страницы (на телефоне от этого дёргалось). На телефоне эффекта нет
+      if (hero && !phoneTouch) {
         const k = clamp(y / Math.max(1, hero.offsetHeight));
-        html.style.setProperty("--hero-p", k.toFixed(4));
+        hero.style.setProperty("--hero-p", k.toFixed(4));
       }
     }
     requestAnimationFrame(frame);

@@ -12,7 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;300;400;500;600;700;800&family=Raleway:wght@500;600;800&family=Urbanist:wght@300;400;500;600;700&family=Onest:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="monkey.css">
+  <!-- 2026-11-30 (его просьба): обезьянка выключена везде. Вернуть - раскомментировать эту строку и monkey.js внизу -->
+  <!-- <link rel="stylesheet" href="monkey.css"> -->
 </head>
 <body>
 
@@ -3364,6 +3365,7 @@
   <script src="script.js"></script>
   <script src="hero-fx.js"></script>
   <!-- 2026-11-16: обезьянка-спутник, бегает по всему сайту (monkey.js, monkey.css, images/monkey) -->
-  <script src="monkey.js"></script>
+  <!-- <script src="monkey.js"></script> --><!-- 2026-11-30: обезьянка выключена, файлы оставлены -->
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>

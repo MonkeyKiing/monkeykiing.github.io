@@ -9009,3 +9009,52 @@ html.tool-pop-open, html.tool-pop-open body { overflow: hidden; }
 .hero .hero__title.swipe-run {
   background-image: linear-gradient(90deg, #fff 0%, #fff 38%, #d3d6da 45%, #b3b7bd 50%, #d3d6da 55%, #fff 62%, #fff 100%);
 }
+
+/* ==========================================================================
+   ОКНА КАК СТРАНИЦЫ, ПРОСМОТР И КНОПКА «НАЗАД» (2026-11-30, его просьба)
+   Код - в конце DOMContentLoaded в script.js («Окна как страницы»)
+   ========================================================================== */
+/* Кнопка «‹ Все бренды 360° / Все SMM-проекты» в кейсах: настоящая кнопка и всегда на месте -
+   прокручивается только материал под ней. Без теней: плашка цвета кейса и рамка 1 px */
+.modal__body > .case__back {
+  position: sticky;
+  top: 16px;
+  z-index: 30;
+  display: flex;
+  width: max-content;
+  gap: 6px;
+  padding: 9px 16px 9px 10px !important;
+  border: 1px solid color-mix(in srgb, var(--case-text, #fff) 18%, transparent) !important;
+  border-radius: 10px !important;
+  background: color-mix(in srgb, var(--case-bg, #121315) 90%, transparent) !important;
+  color: var(--case-text, #eef0f0) !important;
+  font-size: 0.875rem;
+}
+.modal__body > .case__back:hover { color: var(--case-accent, var(--g-green)) !important; text-shadow: none; }
+.modal__body > .case__back svg { width: 16px; height: 16px; }
+
+/* Своя прокрутка внутри просмотра не протекает на страницу */
+.insta__comments, .lightbox__stage--insta, .lightbox__stage--scroll { overscroll-behavior: contain; }
+
+@media (max-width: 640px) {
+  /* Окно проекта - новая страница: сайт под ним скрыт и ничего не делает */
+  html.page-open main,
+  html.page-open .footer { display: none !important; }
+  html.page-open .modal { align-items: stretch; }
+  html.page-open .modal__overlay { display: none; }
+  html.page-open .modal__window {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    transform: none;
+    transition: none;
+  }
+  .modal__body > .case__back { top: 12px; }
+
+  /* Просмотр картинки: только чёрный экран и картинка, листается пальцем - стрелок нет */
+  .lightbox { background: #000000; backdrop-filter: none; -webkit-backdrop-filter: none; overscroll-behavior: none; }
+  .lightbox__nav { display: none !important; }
+}
+/* Свайп в стороны в просмотре - только листание картинок, не жест браузера «назад» (2026-11-30) */
+.lightbox, .lightbox * { touch-action: pan-y; }
+html, body { overscroll-behavior-x: none; }
