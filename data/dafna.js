@@ -52,6 +52,7 @@ window.GALLERY_INSTAGRAM["dafna"] = {
 // startSpeed — скорость при открытии окна
 window.GALLERY_WALL = window.GALLERY_WALL || {};
 window.GALLERY_WALL["dafna"] = {
+  drum: { "4x5": { main: 3 } },   // 2026-11-30: посты — циклорама, как у Home Market (buildPostDrum в script.js)
   formats: ["9x16", "highlights"],
   modes: { "highlights": "lens" },   // «Актуальные» — ряды с кружком, 9:16 — колонки
   brand: "DAFNA",

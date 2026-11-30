@@ -6,7 +6,7 @@
    - мигают красные огни на шпилях.
    Огни окон и зелёная подсветка мыши «дышат» отдельными слоями в CSS (.hero-fx).
 
-   Всё рисуется в координатах исходной картинки 2538 × 1039 и пересчитывается
+   Всё рисуется в координатах исходной картинки 2560 × 1086 (с 2026-11-30 — Ташкент: телебашня, Hotel Uzbekistan, Сити) и пересчитывается
    так же, как фото (object-fit: cover + object-position), поэтому экраны всегда
    стоят точно на своих местах.
    Пиксели картинок скрипт не читает: сайт открывается и файлом с диска (file://),
@@ -25,7 +25,8 @@
 
   let ctx = fxCanvas.getContext("2d");      // экраны, корпуса машин — обычное наложение
   let lctx = lightCanvas.getContext("2d");  // свет: вспышки, ореолы, фары — слой «экран» (screen)
-  const IW = 2538, IH = 1039;
+  const IW = 2560, IH = 1086;
+  const GLOW = 0;   // 2026-11-30, его правило: никаких свечений и теней — неоновый текст без размытия
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -69,39 +70,21 @@
   const KATA = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン0123456789";
   const WORDS = ["DESIGN", "BRAND", "SMM", "AI", "2026"];
   const BOARDS = [
-    { x: 75, y: 287, w: 95, h: 48, c1: "#19e6ff", c2: "#ff3fd2", bg: "#041a26",
-      slides: [{ k: "ticker", text: "ALEXANDER VOLVAKH · GRAPHIC DESIGNER · ", sub: "PORTFOLIO 2026 · BRANDING · SMM · " }, { k: "big" }] },
-    { x: 88, y: 397, w: 89, h: 148, c1: "#2ff3ff", c2: "#9b5cff", bg: "#03141c",
+    // большой экран на средней башне Сити
+    { x: 1405, y: 322, w: 30, h: 88, c1: "#ff4fd8", c2: "#4fa8ff", c3: "#8a5bff", bg: "#0c0a3a",
+      slides: [{ k: "wave" }, { k: "vtext", words: ["DESIGN", "AV"] }, { k: "glyphs" }] },
+    // фиолетовый экран на левой башне
+    { x: 1325, y: 327, w: 22, h: 91, c1: "#c66bff", c2: "#ff4fd8", bg: "#1a0626",
+      slides: [{ k: "vtext", words: ["SMM", "BRAND"] }, { k: "eq" }] },
+    // бирюзовый экран на правой башне
+    { x: 1587, y: 322, w: 23, h: 48, c1: "#3ff8ff", c2: "#2b8cff", bg: "#032229",
       slides: [{ k: "glyphs" }, { k: "rings", text: "AV" }] },
-    { x: 185, y: 452, w: 62, h: 166, c1: "#ff4fd8", c2: "#8a5bff", c3: "#ffd36a", bg: "#1a0626",
-      slides: [{ k: "wave" }, { k: "vtext", words: ["デザイン", "NEON"] }] },
-    { x: 590, y: 190, w: 55, h: 55, c1: "#3ff8ff", c2: "#ffffff", bg: "#03303a",
-      slides: [{ k: "rings", text: "AV" }, { k: "big", words: ["AI", "SMM", "AV"] }] },
-    { x: 583, y: 280, w: 45, h: 110, c1: "#3ff8ff", c2: "#2b8cff", bg: "#032229",
-      slides: [{ k: "eq" }, { k: "glyphs" }] },
-    { x: 390, y: 375, w: 50, h: 25, c1: "#e9fbff", c2: "#3ff8ff", bg: "#0a3a48",
-      slides: [{ k: "big", words: ["OPEN", "24/7", "NEON"] }] },
-    { x: 775, y: 388, w: 33, h: 80, c1: "#ffb35c", c2: "#ff5d8f", c3: "#fff2c9", bg: "#2a1206",
-      slides: [{ k: "wave" }, { k: "vtext", words: ["SMM", "ART"] }] },
-    { x: 715, y: 497, w: 30, h: 73, c1: "#ff4fd8", c2: "#ff9a3c", bg: "#22051e",
-      slides: [{ k: "eq" }, { k: "vtext", words: ["ネオン"] }] },
-    { x: 1052, y: 313, w: 88, h: 27, c1: "#ffb020", c2: "#ff6a00", bg: "#1a0b00",
-      slides: [{ k: "sign", text: "NEON 24" }] },
-    { x: 1037, y: 500, w: 113, h: 40, c1: "#ff4fd8", c2: "#4fa8ff", bg: "#0c0a3a",
-      slides: [{ k: "ticker", text: "BRANDING · SMM · INFOGRAPHICS · PACKAGING · ", sub: "ALEXANDER VOLVAKH · " }, { k: "big", words: ["PORTFOLIO", "2026", "DESIGN"] }] },
-    { x: 1315, y: 427, w: 53, h: 165, c1: "#3ff8ff", c2: "#ff3fd2", c3: "#8a5bff", bg: "#0b0830",
-      clip: [[0, 0], [53, 0], [53, 132], [36, 144], [24, 165], [0, 165]],
-      slides: [{ k: "wave" }, { k: "vtext", words: ["VOLVAKH", "AI"] }, { k: "glyphs" }] },
-    { x: 876, y: 176, w: 59, h: 22, c1: "#7fd8ff", c2: "#ffffff", bg: "#06213d",
-      slides: [{ k: "ticker", text: "GRAPHIC DESIGN · " }] },
-    { x: 1285, y: 267, w: 105, h: 14, c1: "#62e6ff", c2: "#ffffff", bg: "#061a4a",
-      slides: [{ k: "ticker", text: "ALEXANDER VOLVAKH · 18 YEARS OF DESIGN · " }] },
-    { x: 945, y: 473, w: 22, h: 95, c1: "#ffd27a", c2: "#ff7a3c", bg: "#2b1405",
-      slides: [{ k: "vtext", words: ["ネオン", "OPEN"] }, { k: "eq" }] },
-    { x: 2110, y: 577, w: 74, h: 77, c1: "#33f0ff", c2: "#2b6cff", bg: "#03202a",
-      slides: [{ k: "glyphs" }, { k: "rings", text: "AV" }] },
-    { x: 2247, y: 555, w: 47, h: 99, c1: "#ff52d9", c2: "#ff9ad8", bg: "#2a0624",
-      slides: [{ k: "eq" }, { k: "vtext", words: ["SALE", "ネオン"] }] },
+    // светодиодная корона на верху самой высокой башни
+    { x: 1527, y: 178, w: 36, h: 24, c1: "#7fd8ff", c2: "#ffffff", bg: "#06213d",
+      slides: [{ k: "ticker", text: "ALEXANDER VOLVAKH · GRAPHIC DESIGNER · " }] },
+    // зелёная вывеска внизу у торгового центра
+    { x: 1445, y: 478, w: 43, h: 17, c1: "#5dff8a", c2: "#c8ffd6", bg: "#022a10",
+      slides: [{ k: "ticker", text: "PORTFOLIO 2026 · SMM · BRANDING · " }] },
   ];
   BOARDS.forEach((b, i) => {
     b.period = rnd(5.5, 8.5);
@@ -173,7 +156,7 @@
       c.textBaseline = "middle";
       c.fillStyle = Math.floor(beat) % 2 ? b.c1 : b.c2;
       c.shadowColor = b.c1;
-      c.shadowBlur = 10 * dpr * scale;
+      c.shadowBlur = GLOW * 10 * dpr * scale;
       c.fillText(word, 0, fs * 0.05);
       c.restore();
       // вспышка в начале удара
@@ -226,7 +209,7 @@
       c.font = `900 ${fs}px ${FONT}`;
       c.textAlign = "center"; c.textBaseline = "middle";
       c.fillStyle = "#ffffff";
-      c.shadowColor = b.c1; c.shadowBlur = 8 * dpr * scale;
+      c.shadowColor = b.c1; c.shadowBlur = GLOW * 8 * dpr * scale;
       c.globalAlpha = 0.75 + 0.25 * Math.sin(t * 4);
       c.fillText(s.text || "AV", cx, cy + fs * 0.04);
       c.shadowBlur = 0; c.globalAlpha = 1;
@@ -296,7 +279,7 @@
       const jp = /[^\x00-\x7F]/.test(word);
       c.font = `900 ${fs}px ${jp ? FONT_JP : FONT}`;
       c.textAlign = "center"; c.textBaseline = "middle";
-      c.shadowColor = b.c1; c.shadowBlur = 9 * dpr * scale;
+      c.shadowColor = b.c1; c.shadowBlur = GLOW * 9 * dpr * scale;
       chars.forEach((chr, i) => {
         const on = p * (chars.length + 3) > i;
         const flick = hash(Math.floor(t * 14) + i * 9.7) > 0.93 ? 0.35 : 1;
@@ -316,7 +299,7 @@
       let tw = c.measureText(s.text).width;
       if (tw > w * 0.9) { fs *= (w * 0.9) / tw; c.font = `900 ${fs}px ${FONT}`; tw = c.measureText(s.text).width; }
       let x = (w - tw) / 2;
-      c.shadowColor = b.c2; c.shadowBlur = 10 * dpr * scale;
+      c.shadowColor = b.c2; c.shadowBlur = GLOW * 10 * dpr * scale;
       chars.forEach((chr, i) => {
         const broken = i === 2 && hash(Math.floor(t * 9)) > 0.6;
         c.globalAlpha = broken ? 0.2 : 0.92 + 0.08 * Math.sin(t * 30 + i);
@@ -382,8 +365,8 @@
     }
     ctx.restore();
 
-    // свет экрана на стенах вокруг
-    if (noGlow) return;
+    // свет экрана на стенах вокруг — выключен 2026-11-30 (его правило: без свечений)
+    if (noGlow || !GLOW) return;
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     const R = Math.max(b.w, b.h) * 0.95;
     const glow = lctx.createRadialGradient(cx, cy, Math.min(b.w, b.h) * 0.3, cx, cy, R);
@@ -733,16 +716,16 @@
      ========================================================================== */
   const boltImg = new Image();
   boltImg.src = "images/about/hero-fx/bolt.png";
-  const BOLT_POS = [1825, 115];
+  const BOLT_POS = [2030, 150];   // молния, нарисованная на картинке справа от него
   const ZONES = [
-    { x: 1830, y: 0, w: 230, h: 340, cx: 1935, cy: 230, own: true },
-    { x: 2185, y: 0, w: 345, h: 292, cx: 2360, cy: 140 },
-    { x: 1040, y: 0, w: 135, h: 300, cx: 1105, cy: 150 },
-    { x: 398, y: 0, w: 165, h: 292, cx: 480, cy: 140 },
-    { x: 680, y: 0, w: 180, h: 255, cx: 770, cy: 130 },
+    { x: 2030, y: 100, w: 200, h: 250, cx: 2128, cy: 230, own: true },
+    { x: 2250, y: 0, w: 300, h: 320, cx: 2400, cy: 150 },
+    { x: 1100, y: 0, w: 240, h: 290, cx: 1220, cy: 150 },
+    { x: 620, y: 0, w: 280, h: 320, cx: 760, cy: 160 },
+    { x: 60, y: 0, w: 250, h: 300, cx: 185, cy: 140 },
   ];
   let strike = null;
-  let nextStrike = rnd(1.5, 3.5);
+  let nextStrike = rnd(0.8, 2);
 
   function makeBolt(z) {
     const x0 = z.x + z.w * rnd(0.25, 0.75), y0 = rnd(-10, 25);
@@ -773,7 +756,8 @@
   }
 
   function startStrike(T) {
-    const zi = Math.random() < 0.45 ? 0 : 1 + Math.floor(Math.random() * (ZONES.length - 1));
+    // 2026-11-30 (его просьба): молния справа от него сверкает чаще - 3 из 4 вспышек её
+    const zi = Math.random() < 0.75 ? 0 : 1 + Math.floor(Math.random() * (ZONES.length - 1));
     const z = ZONES[zi];
     // вспышки серии: [начало, длительность, яркость]
     const pulses = [[0, 0.07, 1]];
@@ -812,7 +796,7 @@
   function drawStrike(T) {
     if (!strike) return;
     const t = T - strike.t0;
-    if (t > strike.end) { strike = null; nextStrike = T + rnd(1.6, 4.2); return; }  // 2026-11-16: молнии чаще, по его просьбе
+    if (t > strike.end) { strike = null; nextStrike = T + rnd(0.9, 2.6); return; }  // 2026-11-30: ещё чаще (было 1,6-4,2 с)
     let a = 0;
     for (const [s, d, v] of strike.pulses) {
       if (t >= s && t < s + d) a = Math.max(a, v);
@@ -854,7 +838,7 @@
       lctx.lineCap = "round"; lctx.lineJoin = "round";
       const path = (pts) => { lctx.beginPath(); pts.forEach(([x, y], i) => (i ? lctx.lineTo(x, y) : lctx.moveTo(x, y))); lctx.stroke(); };
       lctx.shadowColor = "rgba(170,160,255,0.9)";
-      lctx.shadowBlur = 16 * dpr * scale;
+      lctx.shadowBlur = GLOW * 16 * dpr * scale;
       lctx.strokeStyle = `rgba(170,150,255,${0.35 * a})`;
       lctx.lineWidth = 7; path(strike.bolt.main);
       lctx.lineWidth = 4; strike.bolt.branches.forEach(path);
@@ -873,13 +857,8 @@
   // 2026-11-16: огни на углах крыш и шпилях всех зданий (замерено по картинке).
   // Рисуются на отдельном холсте ПОВЕРХ затемнения шапки, поэтому горят и слева, в тени под текстом
   const BEACONS = [
-    [58, 208], [32, 265], [85, 265], [80, 288], [170, 288], [200, 295], [277, 12], [302, 287], [380, 295],
-    [387, 375], [440, 375], [487, 500], [540, 500], [585, 175], [650, 175], [638, 120], [10, 425],
-    [62, 545], [108, 545], [190, 392], [246, 392],
-    [740, 283], [803, 283], [880, 178], [933, 178], [1006, 128], [977, 170], [1028, 175], [1048, 342],
-    [1150, 342], [1212, 267], [1286, 265], [1390, 265], [1035, 545], [1150, 545],
-    [2102, 146], [2095, 235], [2165, 235], [1965, 395], [2050, 395], [2205, 345], [2270, 345], [2440, 332],
-    [2535, 332], [2112, 438], [2248, 438], [2312, 438], [2420, 438], [2168, 418],
+    [403, 114], [1513, 176], [1565, 176], [1553, 277], [1630, 276], [1315, 304], [1400, 232],
+    [845, 378], [1152, 378], [1085, 300], [1135, 300],
   ].map(([x, y], i) => [x, y, hash(i * 3.3) * 3, 1.8 + hash(i * 7.1) * 1.4]);
   const beaconCanvas = document.createElement("canvas");
   beaconCanvas.className = "hero__beacons";
@@ -936,6 +915,7 @@
     for (const b of BOARDS) {
       if (!b.lift) continue;
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2, R = Math.max(b.w, b.h) * 0.9;
+      if (GLOW) {
       const g = bctx.createRadialGradient(cx, cy, Math.min(b.w, b.h) * 0.3, cx, cy, R);
       g.addColorStop(0, hexA(b.c1, 0.2 + 0.05 * Math.sin(T * 2 + b.seed)));
       g.addColorStop(1, hexA(b.c1, 0));
@@ -943,6 +923,7 @@
       bctx.fillStyle = g;
       bctx.fillRect(cx - R, cy - R, R * 2, R * 2);
       bctx.globalCompositeOperation = "source-over";
+      }
       bctx.globalAlpha = 0.92;
       drawBoard(b, T, true);
       bctx.globalAlpha = 1;
@@ -956,18 +937,36 @@
     for (const [x, y, ph, per] of BEACONS) {
       const p = (T + ph) % per;
       const a = 0.7 + 0.12 * Math.sin(T * 2.2 + ph * 5) + (p < 0.14 ? 0.3 : p < 0.4 ? 0.3 * Math.exp(-(p - 0.14) * 12) : 0);
-      let g = bctx.createRadialGradient(x, y, 0, x, y, 13);
-      g.addColorStop(0, `rgba(255,60,60,${0.55 * a})`);
-      g.addColorStop(0.3, `rgba(255,30,40,${0.22 * a})`);
-      g.addColorStop(1, "rgba(255,0,0,0)");
-      bctx.fillStyle = g;
-      bctx.fillRect(x - 13, y - 13, 26, 26);
-      g = bctx.createRadialGradient(x, y, 0, x, y, 2.6);
+      let g = bctx.createRadialGradient(x, y, 0, x, y, 2.6);
       g.addColorStop(0, `rgba(255,235,230,${Math.min(1, a)})`);
       g.addColorStop(0.5, `rgba(255,60,60,${Math.min(1, a)})`);
       g.addColorStop(1, "rgba(255,40,40,0)");
       bctx.fillStyle = g;
       bctx.fillRect(x - 3, y - 3, 6, 6);
+    }
+  }
+
+  // 2026-11-30 (его просьба): огни города в тёмной левой части - фонари, окна, огоньки у дорог.
+  // Точки найдены заранее по картинке (яркая точка темнее окружения, pts.cs), цвет взят оттуда же -
+  // в браузере пиксели не читаем. Горят поверх затемнения и мигают каждый по-своему:
+  // мягко дышат, иногда коротко гаснут и вспыхивают. У строк текста приглушены, чтобы текст читался
+  const CITY_LIGHTS = [[12,695,"#fff4ce"],[17,453,"#fefdff"],[39,991,"#ffe9c7"],[48,912,"#fff2d2"],[48,410,"#fbfeff"],[50,475,"#fffaf0"],[81,474,"#fff7cf"],[90,562,"#fffded"],[111,782,"#d8cdd1"],[114,537,"#fffdff"],[116,397,"#f8feff"],[125,375,"#fff5ff"],[158,758,"#f5dddd"],[160,390,"#f6f8ff"],[183,393,"#f9ffff"],[209,381,"#eeffff"],[214,457,"#e8fdff"],[219,419,"#fbffff"],[238,445,"#f9ffff"],[267,439,"#edffff"],[268,404,"#e6ffff"],[288,623,"#f5ffff"],[289,591,"#c1ffff"],[313,471,"#fffbff"],[319,791,"#e3ffff"],[344,630,"#e9ffff"],[373,705,"#fceed4"],[398,914,"#ffffec"],[402,625,"#ffffe8"],[425,645,"#d0ffff"],[436,833,"#fffdff"],[466,796,"#d3d3db"],[478,769,"#fffff1"],[485,634,"#eeedce"],[488,558,"#d2ffff"],[499,523,"#e8faff"],[522,635,"#f4e9e3"],[558,556,"#fdfffe"],[564,580,"#f9feff"],[583,617,"#bbe4e8"],[586,478,"#fcfeff"],[595,779,"#ffffea"],[599,574,"#e6ffff"],[606,867,"#fbfffd"],[613,477,"#e4ffff"],[617,736,"#f1f2ff"],[640,529,"#e8ffff"],[640,683,"#fffecb"],[668,502,"#f0ffff"],[678,716,"#f1ffff"],[713,485,"#fffaff"],[717,533,"#f0ffff"],[753,614,"#f7ffff"],[759,565,"#ecffff"],[763,419,"#cdebff"],[769,515,"#edf5ff"],[782,491,"#fff7fa"],[786,582,"#f7ffff"],[799,381,"#f5ffff"],[812,527,"#feffff"],[814,439,"#fefeff"],[820,474,"#fff9ff"],[841,677,"#fffeda"],[862,365,"#fbfdff"],[870,614,"#f8ffff"],[933,575,"#fefffd"],[963,586,"#feffff"],[986,571,"#eeffff"],[1087,342,"#f7ffff"],[1126,587,"#fcfbff"]]
+    .map(([x, y, c], i) => ({ x, y, c, ph: hash(i * 5.7) * 10, per: 2.2 + hash(i * 2.9) * 4.5, sp: 0.8 + hash(i * 1.3) * 1.6 }));
+  function drawCityLights(T) {
+    for (const L of CITY_LIGHTS) {
+      const p = (T + L.ph) % L.per;
+      // дыхание + короткое мигание раз в период: погасло на 0,12 с и вспыхнуло ярче
+      let a = 0.62 + 0.2 * Math.sin(T * L.sp + L.ph);
+      if (p < 0.12) a = 0.08;
+      else if (p < 0.45) a = Math.min(1, a + 0.4 * Math.exp(-(p - 0.12) * 9));
+      const sx = ox + L.x * scale, sy = oy + L.y * scale;
+      a *= Math.max(0.35, textFade(sx, sy));
+      const g = bctx.createRadialGradient(L.x, L.y, 0, L.x, L.y, 4.2);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.45, hexA(L.c, a));
+      g.addColorStop(1, hexA(L.c, 0));
+      bctx.fillStyle = g;
+      bctx.fillRect(L.x - 5, L.y - 5, 10, 10);
     }
   }
 
@@ -985,6 +984,7 @@
     BOARDS.forEach((b) => drawBoard(b, T));
     drawLiftedBoards(T);
     drawBeacons(T);
+    drawCityLights(T);
     if (SHIPS_ON) LANES.forEach((l) => {
       const car = laneUpdate(l, T);
       if (!car) return;

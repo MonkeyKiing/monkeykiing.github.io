@@ -43,6 +43,7 @@ window.GALLERY_INSTAGRAM["barbican"] = {
 // Вкладки 9:16 и Актуальные открываются отдельным окном (как у KCHM)
 window.GALLERY_WALL = window.GALLERY_WALL || {};
 window.GALLERY_WALL["barbican"] = {
+  drum: { "1x1": { main: 2 } },   // 2026-11-30: посты — циклорама, как у Home Market (buildPostDrum в script.js)
   formats: ["9x16","highlights"],
   modes: { "highlights": "lens" },
   lensRows: 1,                 // актуальных мало — одна полоска, а не две

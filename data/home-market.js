@@ -55,6 +55,7 @@ window.GALLERY_WALL["home-market"] = {
   startSpeed: 0.5,
   openable: true,
   mix: ["9x16"],   // 2026-11-17: Reels и Stories при каждом открытии в новом порядке: свежие вперёд, соседи разные по цвету (mixWall в script.js)
+  drum: { "1x1": { main: 3, techno: 2 }, "4x5": { main: 3 } },   // 2026-11-30: посты 1:1 и 4:5 — циклорама (кольца у каждой группы), buildPostDrum в script.js
 };
 
 window.GALLERIES["home-market"] = [

@@ -4,7 +4,8 @@
    Копии с подписями — в F:\Claude CODE\PORTFOLIO\Lux Laundry\SMM.
    Поля работы: format — вкладка ("1x1", "4x5", "9x16", "highlights"), group — "main" или "covers",
    title — подпись (из названия папки), thumb — превью, full — большая картинка.
-   ПОРЯДОК В ФАЙЛЕ = ПОРЯДОК НА САЙТЕ: посты от новых к старым, слайды каруселей разнесены.
+   ПОРЯДОК В ФАЙЛЕ = ПОРЯДОК НА САЙТЕ: посты от новых к старым; 2026-11-30 вторые слайды поставлены сразу за первыми,
+   чтобы все новые (светлые) посты шли сверху, старые (тёмно-синие) ниже. off: true - выключено (9:16 убраны 2026-11-30).
    ========================================================================== */
 window.GALLERIES = window.GALLERIES || {};
 
@@ -43,6 +44,7 @@ window.GALLERY_INSTAGRAM["lux-laundry"] = {
 // Вкладки 9:16 и Актуальные открываются отдельным окном (как у KCHM)
 window.GALLERY_WALL = window.GALLERY_WALL || {};
 window.GALLERY_WALL["lux-laundry"] = {
+  drum: { "1x1": { main: 3 }, "4x5": { main: 3 } },   // 2026-11-30: посты — циклорама, как у Home Market (buildPostDrum в script.js)
   formats: ["9x16"],
   modes: { "highlights": "lens" },
   brand: "Lux Laundry",
@@ -71,6 +73,7 @@ window.GALLERIES["lux-laundry"] = [
   { format: "1x1", group: "main", year: "2021", title: "Чистка сапог · Октябрь 2021", thumb: "images/smm/lux-laundry/1x1/014-thumb.webp", full: "images/smm/lux-laundry/1x1/014.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка шерстяных платьев · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/015-thumb.webp", full: "images/smm/lux-laundry/1x1/015.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Качественная покраска текстиля · слайд 1 · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/016-thumb.webp", full: "images/smm/lux-laundry/1x1/016.webp" },
+  { format: "1x1", group: "main", year: "2021", title: "Качественная покраска текстиля · слайд 2 · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/106-thumb.webp", full: "images/smm/lux-laundry/1x1/106.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка штор, портьер и тюля · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/017-thumb.webp", full: "images/smm/lux-laundry/1x1/017.webp" },
   { format: "1x1", group: "main", year: "2021", title: "50% Скидки на чистку детских вещей · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/018-thumb.webp", full: "images/smm/lux-laundry/1x1/018.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка шапок · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/019-thumb.webp", full: "images/smm/lux-laundry/1x1/019.webp" },
@@ -109,6 +112,7 @@ window.GALLERIES["lux-laundry"] = [
   { format: "1x1", group: "main", year: "2021", title: "Чистим скатерти и салфетки! · Январь 2021", thumb: "images/smm/lux-laundry/1x1/052-thumb.webp", full: "images/smm/lux-laundry/1x1/052.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка обуви · Январь 2021", thumb: "images/smm/lux-laundry/1x1/053-thumb.webp", full: "images/smm/lux-laundry/1x1/053.webp" },
   { format: "1x1", group: "main", year: "2021", title: "С Днём защитников Родины! · слайд 1 · Январь 2021", thumb: "images/smm/lux-laundry/1x1/054-thumb.webp", full: "images/smm/lux-laundry/1x1/054.webp" },
+  { format: "1x1", group: "main", year: "2021", title: "С Днём защитников Родины! · слайд 2 · Январь 2021", thumb: "images/smm/lux-laundry/1x1/107-thumb.webp", full: "images/smm/lux-laundry/1x1/107.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка юбок и брюк · Январь 2021", thumb: "images/smm/lux-laundry/1x1/055-thumb.webp", full: "images/smm/lux-laundry/1x1/055.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка платков и шарфов · Январь 2021", thumb: "images/smm/lux-laundry/1x1/056-thumb.webp", full: "images/smm/lux-laundry/1x1/056.webp" },
   { format: "1x1", group: "main", year: "2021", title: "Чистка сапог · Январь 2021", thumb: "images/smm/lux-laundry/1x1/057-thumb.webp", full: "images/smm/lux-laundry/1x1/057.webp" },
@@ -133,6 +137,7 @@ window.GALLERIES["lux-laundry"] = [
   { format: "1x1", group: "main", year: "2020", title: "Чистка мужских костюмов · Июль 2020", thumb: "images/smm/lux-laundry/1x1/076-thumb.webp", full: "images/smm/lux-laundry/1x1/076.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Чистка пледов · Июль 2020", thumb: "images/smm/lux-laundry/1x1/077-thumb.webp", full: "images/smm/lux-laundry/1x1/077.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Используем оборудование ARTMECC · слайд 1 · Июль 2020", thumb: "images/smm/lux-laundry/1x1/078-thumb.webp", full: "images/smm/lux-laundry/1x1/078.webp" },
+  { format: "1x1", group: "main", year: "2020", title: "Используем оборудование ARTMECC · слайд 2 · Июль 2020", thumb: "images/smm/lux-laundry/1x1/108-thumb.webp", full: "images/smm/lux-laundry/1x1/108.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Только качественная и бережная чистка! · Июль 2020", thumb: "images/smm/lux-laundry/1x1/079-thumb.webp", full: "images/smm/lux-laundry/1x1/079.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Скидка 10% до 15 августа! · Июль 2020", thumb: "images/smm/lux-laundry/1x1/080-thumb.webp", full: "images/smm/lux-laundry/1x1/080.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Чистим аксессуары со скидкой 10%! · Июль 2020", thumb: "images/smm/lux-laundry/1x1/081-thumb.webp", full: "images/smm/lux-laundry/1x1/081.webp" },
@@ -160,9 +165,6 @@ window.GALLERIES["lux-laundry"] = [
   { format: "1x1", group: "main", year: "2020", title: "Мы работаем! Скидка 10%, звоните! · слайд 1 · Апрель 2020", thumb: "images/smm/lux-laundry/1x1/103-thumb.webp", full: "images/smm/lux-laundry/1x1/103.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Бесплатная обработка вещей в OZOCAB · Апрель 2020", thumb: "images/smm/lux-laundry/1x1/104-thumb.webp", full: "images/smm/lux-laundry/1x1/104.webp" },
   { format: "1x1", group: "main", year: "2020", title: "Скидки 10% на каждый заказ! · Апрель 2020", thumb: "images/smm/lux-laundry/1x1/105-thumb.webp", full: "images/smm/lux-laundry/1x1/105.webp" },
-  { format: "1x1", group: "main", year: "2021", title: "Качественная покраска текстиля · слайд 2 · Сентябрь 2021", thumb: "images/smm/lux-laundry/1x1/106-thumb.webp", full: "images/smm/lux-laundry/1x1/106.webp" },
-  { format: "1x1", group: "main", year: "2021", title: "С Днём защитников Родины! · слайд 2 · Январь 2021", thumb: "images/smm/lux-laundry/1x1/107-thumb.webp", full: "images/smm/lux-laundry/1x1/107.webp" },
-  { format: "1x1", group: "main", year: "2020", title: "Используем оборудование ARTMECC · слайд 2 · Июль 2020", thumb: "images/smm/lux-laundry/1x1/108-thumb.webp", full: "images/smm/lux-laundry/1x1/108.webp" },
   // ----- 4x5 -----
   { format: "4x5", group: "main", year: "2025", title: "Чистим матрасы · Февраль 2025", thumb: "images/smm/lux-laundry/4x5/001-thumb.webp", full: "images/smm/lux-laundry/4x5/001.webp" },
   { format: "4x5", group: "main", year: "2025", title: "Безопасная чистка детских вещей · Февраль 2025", thumb: "images/smm/lux-laundry/4x5/002-thumb.webp", full: "images/smm/lux-laundry/4x5/002.webp" },
@@ -289,10 +291,10 @@ window.GALLERIES["lux-laundry"] = [
   { format: "4x5", group: "main", year: "2024", title: "Чистка финок · слайд 2 · Июнь 2024", thumb: "images/smm/lux-laundry/4x5/126-thumb.webp", full: "images/smm/lux-laundry/4x5/126.webp" },
   { format: "4x5", group: "main", year: "2024", title: "Развеиваем миф о вреде химчистки · слайд 2 · Март 2024", thumb: "images/smm/lux-laundry/4x5/127-thumb.webp", full: "images/smm/lux-laundry/4x5/127.webp" },
   // ----- 9x16 -----
-  { format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 1 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/001-thumb.webp", full: "images/smm/lux-laundry/9x16/001.webp", c: "#f2f7f9" },
-  { format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 2 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/002-thumb.webp", full: "images/smm/lux-laundry/9x16/002.webp", c: "#f3f7f9" },
-  { format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 3 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/003-thumb.webp", full: "images/smm/lux-laundry/9x16/003.webp", c: "#f2f7f9" },
-  { format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 4 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/004-thumb.webp", full: "images/smm/lux-laundry/9x16/004.webp", c: "#f3f7f9" },
-  { format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 5 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/005-thumb.webp", full: "images/smm/lux-laundry/9x16/005.webp", c: "#f1f6f8" },
-  { format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 6 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/006-thumb.webp", full: "images/smm/lux-laundry/9x16/006.webp", c: "#f5f8fa" },
+  { off: true, format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 1 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/001-thumb.webp", full: "images/smm/lux-laundry/9x16/001.webp", c: "#f2f7f9" },
+  { off: true, format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 2 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/002-thumb.webp", full: "images/smm/lux-laundry/9x16/002.webp", c: "#f3f7f9" },
+  { off: true, format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 3 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/003-thumb.webp", full: "images/smm/lux-laundry/9x16/003.webp", c: "#f2f7f9" },
+  { off: true, format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 4 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/004-thumb.webp", full: "images/smm/lux-laundry/9x16/004.webp", c: "#f3f7f9" },
+  { off: true, format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 5 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/005-thumb.webp", full: "images/smm/lux-laundry/9x16/005.webp", c: "#f1f6f8" },
+  { off: true, format: "9x16", group: "main", year: "2024", title: "Прайс-лист · сторис · слайд 6 · Октябрь 2024", thumb: "images/smm/lux-laundry/9x16/006-thumb.webp", full: "images/smm/lux-laundry/9x16/006.webp", c: "#f5f8fa" },
 ];

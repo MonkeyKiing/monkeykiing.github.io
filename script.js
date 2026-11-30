@@ -59,8 +59,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* ---------- 4–6. Появление блоков, счётчики, полосы навыков ---------- */
   const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
+    // 2026-11-28 («лесенка», как у Apple): блоки, въехавшие в экран вместе, выходят по очереди — сверху вниз, слева направо, шаг 0,15 с
+    const vis = entries.filter((e) => e.isIntersecting)
+      .sort((a, b) => (a.boundingClientRect.top - b.boundingClientRect.top) || (a.boundingClientRect.left - b.boundingClientRect.left));
+    vis.forEach((entry, k) => {
+      const el = entry.target;
+      const d = Math.min(k, 6) * 150;
+      el.style.setProperty("--rv-d", d + "ms");
+      el.classList.add("rv-run");
+      const kids = el.querySelectorAll(".rv-item").length;
+      setTimeout(() => { el.classList.remove("rv-run"); el.style.removeProperty("--rv-d"); }, d + kids * 150 + 1300);
+    });
+    vis.forEach((entry) => {
       const el = entry.target;
 
       el.classList.add("is-visible");
@@ -75,8 +85,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
       observer.unobserve(el); // анимация срабатывает один раз
     });
-  }, { threshold: 0.15 });
+  }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
 
+  // Блоки из нескольких пунктов выходят по пунктам (styles.css, «ПЛАВНЫЙ ИНТЕРФЕЙС»): помечаем до первого показа
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("is-smooth");
+    const KIDS = { ".hero__intro": ":scope > *", ".section__head": ".eyebrow, .section__title, .section__text", ".container.about": ".about__content > *:not(.about__text)", ".container.contact": ":scope > *" };
+    Object.entries(KIDS).forEach(([box, items]) => document.querySelectorAll(box + ".reveal").forEach((el) => {
+      el.classList.add("rv-kids");
+      el.querySelectorAll(items).forEach((it, i) => { it.classList.add("rv-item"); it.style.setProperty("--i", i); });
+      // на телефоне у текста шапки нет своей рамки (display: contents) — наблюдатель его не видит; играем сразу при загрузке
+      if (getComputedStyle(el).display === "contents") {
+        const n = el.querySelectorAll(".rv-item").length;
+        setTimeout(() => { el.classList.add("rv-run", "is-visible"); setTimeout(() => el.classList.remove("rv-run"), n * 150 + 1300); }, 150);
+      }
+    }));
+  }
   document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
 
   // Плавный счёт от 0 до числа из data-count
@@ -3337,7 +3361,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function buildGallery(box) {
     const id = box.dataset.gallery;
-    const items = (window.GALLERIES || {})[id] || [];
+    // off: true - работа выключена (строка и файл остаются, на сайте не видна)
+    const items = ((window.GALLERIES || {})[id] || []).filter((item) => !item.off);
     const groupInfo = (window.GALLERY_GROUPS || {})[id] || {};
     if (!items.length) return;
 
@@ -3405,6 +3430,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function showFormat(formatKey) {
       const list = items.filter((item) => item.format === formatKey);
       const groups = [...new Set(list.map((item) => item.group || "main"))];
+      // 2026-11-30 (его замечание): при смене вкладки страница не должна уезжать вверх.
+      // Пока новое содержимое строится, блок держит прежнюю высоту, потом отпускаем
+      body.style.minHeight = body.offsetHeight + "px";
       body.innerHTML = "";
 
       groups.forEach((groupKey) => {
@@ -3422,6 +3450,17 @@ document.addEventListener("DOMContentLoaded", () => {
             '<div class="smm-group__head"><span>' + (info.title || groupKey) + "</span></div>" +
             (info.text ? '<p class="smm-group__text">' + info.text + "</p>" : "");
         }
+        // Циклорама вместо сетки (Home Market 1:1 и 4:5, 2026-11-30)
+        const drumRows = wall && wall.drum && wall.drum[formatKey] && wall.drum[formatKey][groupKey];
+        if (drumRows) {
+          const host = document.createElement("div");
+          group.appendChild(host);
+          body.appendChild(group);
+          const [w, h] = formatKey.split("x").map(Number);
+          buildPostDrum(host, groupItems, drumRows, h / w, instagram);
+          return;
+        }
+
         const grid = document.createElement("div");
         grid.className = "smm-grid";
         group.appendChild(grid);
@@ -3446,6 +3485,7 @@ document.addEventListener("DOMContentLoaded", () => {
       body.classList.remove("is-shown");
       void body.offsetWidth;
       body.classList.add("is-shown");
+      requestAnimationFrame(() => requestAnimationFrame(() => { body.style.minHeight = ""; }));
     }
 
     showFormat(formats[0].key);
@@ -4496,11 +4536,43 @@ document.addEventListener("DOMContentLoaded", () => {
     const view = box.querySelector(".ig-drum__view");
     const hint = box.querySelector(".ig-drum__hint");
     const tabs = box.querySelector(".smm-gallery__tabs");
+    let pool = covers;
+    box.classList.add("drum-open");   // 2026-11-30: углы открыты, подсказка под барабаном, шапка по центру - как в SMM
+    const drum = drumCore(view, hint, {
+      rows: DRUM_ROWS,
+      ratio: 4 / 3,
+      edges: true,
+      pool: () => pool,
+      open: (index) => openLightbox(pool.map((cover) => ({ format: "3x4", title: "Карточка товара", full: cover.full })), index),
+    });
+
+    // Фильтр по типу мебели
+    DRUM_FILTERS.forEach((filter, i) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "smm-tab" + (i === 0 ? " is-active" : "");
+      tab.setAttribute("role", "tab");
+      tab.innerHTML =
+        '<span class="smm-tab__full">' + filter.label + "</span>" +
+        '<span class="smm-tab__short">' + filter.short + "</span>";
+      tab.addEventListener("click", () => {
+        tabs.querySelectorAll(".smm-tab").forEach((t) => t.classList.toggle("is-active", t === tab));
+        pool = filter.key === "all" ? covers : covers.filter((cover) => cover.cat === filter.key);
+        drum.refresh(); // 2026-11-23: без затухания
+      });
+      tabs.appendChild(tab);
+    });
+  }
+
+  /* Сам барабан (2026-11-30 вынесен отдельно: им же крутятся посты 1:1 и 4:5 Home Market).
+     o.rows — колец, o.ratio — высота карточки к ширине, o.pool() — список { src, full },
+     o.open(index) — открыть карточку большой, o.fit — карточки мельче, чтобы все кольца помещались в экран */
+  function drumCore(view, hint, o) {
     const stepAngle = 360 / DRUM_PANELS;
     const degPerRad = 180 / Math.PI;
     const autoSpeed = igCalm ? 0 : DRUM_SPEED;
+    const ROWS = o.rows;
 
-    let pool = covers;
     let theta = 0;              // текущий поворот барабана, градусы
     let speed = autoSpeed;      // скорость сейчас, градусов в секунду
     let radius = 1;
@@ -4509,7 +4581,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Кольца и карточки. Панелей мало, картинки в них меняются, пока панель за спиной зрителя
     const rings = [];
-    for (let r = 0; r < DRUM_ROWS; r++) {
+    for (let r = 0; r < ROWS; r++) {
       const el = document.createElement("div");
       el.className = "ig-drum__ring";
       const panels = [];
@@ -4524,15 +4596,55 @@ document.addEventListener("DOMContentLoaded", () => {
       rings.push({ el, panels });
     }
 
+    // Во сколько раз крайние карточки у боковых краёв блока крупнее средних (они ближе к зрителю).
+    // Нужно, чтобы углы циклорамы не обрезались сверху и снизу (его просьба 2026-11-30, o.edges)
+    function edgeScale(width, pw) {
+      const r = (pw * 1.07) * DRUM_PANELS / (2 * Math.PI);
+      const p = r * 1.35;
+      let s = 1;
+      for (let b = 0; b <= 80; b += 0.5) {
+        const a = b / degPerRad;
+        const z = r * (1 - Math.cos(a));
+        const k = p / (p - z);
+        if (r * Math.sin(a) * k > width / 2) break;   // дальше точка уже за краем блока
+        s = k;
+      }
+      return s;
+    }
+
     // Размеры зависят от ширины окна
     function layout() {
       const width = view.clientWidth;
-      const panelWidth = Math.min(210, Math.max(128, width * 0.19));
+      let panelWidth = Math.min(210, Math.max(128, width * 0.19));
+      let grow = 1;
+      if (o.fit) {
+        // Все кольца целиком в экране: высота барабана не больше 78 % окна
+        const phone = window.matchMedia("(max-width: 640px)").matches;
+        for (let pass = 0; pass < 3; pass++) {
+          if (o.edges) grow = edgeScale(width, panelWidth);
+          // с открытыми углами блок может занять почти весь экран, иначе средние посты мелкие
+          const share = o.edges ? (phone ? 0.8 : 0.95) : (phone ? 0.62 : 0.78);
+          const fitW = (window.innerHeight * share - 64) / (ROWS * (o.ratio + 0.07) * grow);
+          panelWidth = Math.max(phone ? 92 : 110, Math.min(200, width * (phone ? 0.3 : 0.17), fitW));
+        }
+      }
+      if (o.edges) grow = edgeScale(width, panelWidth);
       panelGap = panelWidth * 0.07;
-      panelHeight = panelWidth * 4 / 3;
+      panelHeight = panelWidth * o.ratio;
       radius = (panelWidth + panelGap) * DRUM_PANELS / (2 * Math.PI);
       view.style.perspective = radius * 1.35 + "px";
-      view.style.height = panelHeight * DRUM_ROWS + panelGap + 64 + "px";
+      const stack = panelHeight * ROWS + panelGap * (ROWS - 1);
+      view.style.height = stack * grow + (o.edges ? 24 : 64) + "px";
+      if (o.edges) {
+        // Углы открыты, но пустоты над и под средними постами не нужны (его правка 2026-11-30):
+        // блок заходит отрицательными полями на шапку и подсказку - туда попадают только углы по бокам,
+        // а шапка и подсказка стоят по центру. Средние посты - в 36 px от вкладок, подсказка - в 44 px под ними
+        const off = (stack * (grow - 1) + 24) / 2;
+        const phone = window.matchMedia("(max-width: 640px)").matches;
+        // на телефоне вкладки - кнопки во всю ширину, на них углы не заводим: только убираем лишний воздух
+        view.style.marginTop = (phone ? -24 : Math.min(0, 16 - off)) + "px";
+        view.style.marginBottom = Math.min(0, 30 - off) + "px";
+      }
       rings.forEach((ring, r) => {
         ring.panels.forEach((panel, i) => {
           panel.el.style.width = panelWidth + "px";
@@ -4547,7 +4659,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Поставить барабан в текущий поворот и подменить картинки у панелей за спиной
     function draw() {
       rings.forEach((ring, r) => {
-        const shift = (r - (DRUM_ROWS - 1) / 2) * (panelHeight + panelGap);
+        const shift = (r - (ROWS - 1) / 2) * (panelHeight + panelGap);
         ring.el.style.transform =
           "translateY(" + shift + "px) translateZ(" + radius + "px) rotateY(" + theta + "deg)";
         ring.panels.forEach((panel, i) => {
@@ -4557,8 +4669,9 @@ document.addEventListener("DOMContentLoaded", () => {
           panel.el.style.visibility = seen ? "visible" : "hidden";
           if (seen && panel.slot !== slot) {
             panel.slot = slot;
+            const pool = o.pool();
             const n = pool.length;
-            panel.index = ((slot * DRUM_ROWS + r) % n + n) % n;
+            panel.index = ((slot * ROWS + r) % n + n) % n;
             panel.img.src = pool[panel.index].src;
           }
         });
@@ -4571,6 +4684,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let dragging = false;
     function frame(now) {
       if (!running) return;
+      if (!view.isConnected) { running = false; return; } // вкладку переключили — барабан выброшен
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       if (!dragging && !lightbox.classList.contains("is-open")) {   // пока карточка открыта большой, барабан стоит
@@ -4601,6 +4715,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     sizes.observe(view);
     watcher.observe(view);
+    // Высоту ставим сразу, а не ждём наблюдателя: иначе страница на миг короче и прыгает вверх
+    if (view.isConnected) { layout(); draw(); }
 
     // Перетаскивание: при отпускании барабан ещё катится по инерции
     let dragX = 0;
@@ -4640,31 +4756,45 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!panel) return;
       const found = rings.flatMap((ring) => ring.panels).find((p) => p.el === panel);
       speed = autoSpeed;
-      openLightbox(pool.map((cover) => ({ format: "3x4", title: "Карточка товара", full: cover.full })), found.index);
+      o.open(found.index);
     });
     view.addEventListener("pointercancel", stopDrag);
     view.addEventListener("keydown", (event) => {
       if (event.key === "ArrowRight") speed = 70;
       if (event.key === "ArrowLeft") speed = -70;
+      if (event.key === "Enter") o.open(((Math.round(-theta / stepAngle) * ROWS) % o.pool().length + o.pool().length) % o.pool().length);
     });
-    box.addEventListener("contextmenu", (event) => event.preventDefault());
+    view.addEventListener("contextmenu", (event) => event.preventDefault());
 
-    // Фильтр по типу мебели
-    DRUM_FILTERS.forEach((filter, i) => {
-      const tab = document.createElement("button");
-      tab.type = "button";
-      tab.className = "smm-tab" + (i === 0 ? " is-active" : "");
-      tab.setAttribute("role", "tab");
-      tab.innerHTML =
-        '<span class="smm-tab__full">' + filter.label + "</span>" +
-        '<span class="smm-tab__short">' + filter.short + "</span>";
-      tab.addEventListener("click", () => {
-        tabs.querySelectorAll(".smm-tab").forEach((t) => t.classList.toggle("is-active", t === tab));
-        pool = filter.key === "all" ? covers : covers.filter((cover) => cover.cat === filter.key);
+    return {
+      refresh() {
         rings.forEach((ring) => ring.panels.forEach((panel) => { panel.slot = null; }));
-        draw(); // 2026-11-23: без затухания
-      });
-      tabs.appendChild(tab);
+        draw();
+      },
+    };
+  }
+
+  /* Посты 1:1 и 4:5 Home Market — циклорама (его просьба 2026-11-30): три кольца, медленно крутятся,
+     тянутся рукой, клик открывает пост в интерфейсе Instagram и дальше листается вся группа.
+     В data: GALLERY_WALL[id].drum = { "1x1": { main: 3, techno: 2 }, ... } — колец у каждой группы */
+  function buildPostDrum(host, list, rows, ratio, instagram) {
+    host.classList.add("post-drum");
+    host.innerHTML =
+      '<div class="ig-drum__view" tabindex="0" aria-label="Циклорама с постами: потяните или стрелки влево и вправо, Enter открывает">' +
+        '<span class="ig-drum__hint">Потяните, чтобы покрутить, нажмите, чтобы открыть</span>' +
+      "</div>" +
+      '<p class="ig-drum__note">Потяните, чтобы покрутить, нажмите, чтобы открыть</p>';
+    const pool = list.map((item) => ({ src: item.thumb, full: item.full }));
+    // 2026-11-30: углы циклорамы целиком, без обрезки сверху и снизу (сначала на Home Market, он одобрил - во всех SMM)
+    const edges = true;
+    host.classList.add("drum-open");
+    drumCore(host.querySelector(".ig-drum__view"), host.querySelector(".ig-drum__hint"), {
+      rows,
+      ratio,
+      fit: true,
+      edges,
+      pool: () => pool,
+      open: (index) => openLightbox(list, index, instagram),
     });
   }
 });
@@ -4958,7 +5088,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (history.replaceState) history.replaceState(null, "", "#" + id);
   });
 
-  const desktop = !window.matchMedia("(hover: none), (prefers-reduced-motion: reduce)").matches;
+  // 2026-11-28 (его решение после презентации «как у Apple»): наезд выключен — обычная прокрутка.
+  // Код не удалён: вернуть наезд — PAGER_ON = true (и убрать строку «min-height: 0» в блоке «ПЛАВНЫЙ ИНТЕРФЕЙС» styles.css)
+  const PAGER_ON = false;
+  const desktop = PAGER_ON && !window.matchMedia("(hover: none), (prefers-reduced-motion: reduce)").matches;
   // На телефоне — обычная плавная прокрутка браузера
   function glide(y) {
     if (!desktop) { window.scrollTo({ top: y, behavior: "smooth" }); return; }
@@ -5136,5 +5269,272 @@ document.addEventListener("DOMContentLoaded", () => {
       clearTimeout(t);
       t = setTimeout(() => { hint.textContent = hint.dataset.hint; btn.classList.remove("is-copied"); }, 2200);
     });
+  });
+})();
+
+
+/* ---------- ПЛАВНЫЙ ИНТЕРФЕЙС КАК У APPLE (2026-11-28, его решение после презентации) ----------
+   Стили — блок «ПЛАВНЫЙ ИНТЕРФЕЙС» в конце styles.css. Лесенка и пункты блоков — в разделе 4–6 (revealObserver).
+   Здесь: строки заголовков, абзацы по прокрутке, слова в контактах, свет по имени, сцена шапки, картинки после загрузки.
+   Всё играет один раз. Работает и при открытии файла двойным кликом (пиксели картинок не читаются). */
+(function () {
+  const html = document.documentElement;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  html.classList.add("is-smooth");          // раздел 4–6 ставит его же (он запускается позже, по DOMContentLoaded)
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+
+  // 2. Заголовки разделов: режем на строки по ширине и кладём каждую под «шторку»
+  const titles = [...document.querySelectorAll("main .section__title")].filter((h) => h.closest(".reveal") && !h.querySelector("*:not(br)"));
+  function splitLines(h) {
+    if (h.dataset.src === undefined) h.dataset.src = h.innerHTML;
+    h.classList.remove("lines");
+    h.style.background = "";
+    const bg = getComputedStyle(h).backgroundImage;              // градиент заголовка («гаснет слева направо»)
+    const parts = h.dataset.src.split(/<br\s*\/?>/i);
+    h.innerHTML = parts.map((p) => p.trim().split(/ +/).map((w) => '<span class="w">' + w + "</span>").join(" ")).join("<br>");
+    const lines = [];
+    let top = null;
+    h.querySelectorAll(".w").forEach((w) => {
+      const t = w.offsetTop;
+      if (top === null || Math.abs(t - top) > 4) { lines.push([]); top = t; }
+      lines[lines.length - 1].push(w.innerHTML);
+    });
+    h.innerHTML = lines.map((l, i) => '<span class="ln"><span style="--i:' + i + '">' + l.join(" ") + "</span></span>").join("");
+    h.classList.add("lines");
+    h.setAttribute("aria-label", lines.map((l) => l.join(" ")).join(" ").replace(/&nbsp;/g, " "));  // строки — отдельные блоки; читалка видит фразу целиком
+    if (bg && bg !== "none") {                                    // градиент переезжает на строки: сдвинутая строка в «маску» родителя не попадает
+      h.querySelectorAll(".ln > span").forEach((sp) => (sp.style.backgroundImage = bg));
+      h.style.background = "none";
+    }
+  }
+  const splitAll = () => titles.forEach(splitLines);
+  splitAll();
+  if (document.fonts) document.fonts.ready.then(splitAll);
+  let lastW = window.innerWidth, rt = 0;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === lastW) return;                       // на телефоне высота меняется от панели браузера — не пересобираем
+    lastW = window.innerWidth;
+    clearTimeout(rt); rt = setTimeout(splitAll, 150);
+  });
+
+  // 3. Абзацы «Обо мне» проявляются по прокрутке: от 85 % до 45 % высоты экрана, дальше остаются
+  const scrubs = [...document.querySelectorAll("#about .about__text")];
+  scrubs.forEach((p) => p.setAttribute("data-scrub", ""));
+
+  // 4б. Слова в заголовке контактов загораются по одному, пока его прокручивают
+  const words = document.querySelector(".contact__title");
+  let ws = [], lit = 0;
+  if (words) {
+    const walk = (node) => [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((t) => {
+          if (!t) return;
+          if (/^\s+$/.test(t)) { frag.appendChild(document.createTextNode(t)); return; }
+          const sp = document.createElement("span"); sp.className = "w"; sp.textContent = t; frag.appendChild(sp);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== "BR") walk(n);
+    });
+    walk(words);
+    words.classList.add("words");
+    ws = [...words.querySelectorAll(".w")];
+  }
+
+  // 6. Шапка: при загрузке камера «отъезжает», при прокрутке картинка отстаёт и темнеет, текст уходит вверх
+  const hero = document.getElementById("hero");
+  const scene = hero && hero.querySelector(".hero__scene");
+  if (scene) {
+    const shade = document.createElement("div");
+    shade.className = "hero__shade"; shade.setAttribute("aria-hidden", "true");
+    scene.appendChild(shade);
+    const photo = scene.querySelector(".hero__photo");
+    const settle = () => { scene.classList.add("is-settle"); void scene.offsetWidth; requestAnimationFrame(() => scene.classList.add("is-settled")); setTimeout(() => scene.classList.remove("is-settle", "is-settled"), 1700); };
+    if (photo && !photo.complete) { scene.classList.add("is-settle"); photo.addEventListener("load", settle, { once: true }); } else settle();
+  }
+
+  // 5. Бегущий свет по имени — один раз, когда имя уже вышло
+  const name = document.querySelector(".hero .hero__title");
+  if (name) {
+    setTimeout(() => {
+      name.classList.add("swipe-run");
+      name.addEventListener("animationend", () => name.classList.remove("swipe-run"), { once: true });
+    }, 1100);
+  }
+
+  // 7. Картинки главной проявляются, когда загрузились (у слоёв с собственной анимацией — не трогаем)
+  document.querySelectorAll("main .work-card img, main .about-bg__img").forEach((img) => {
+    if (img.complete && img.naturalWidth) return;
+    if (getComputedStyle(img).animationName !== "none") return;
+    img.classList.add("img-in");
+    const done = () => { img.classList.add("is-loaded"); setTimeout(() => img.classList.remove("img-in", "is-loaded"), 1000); };
+    img.addEventListener("load", done, { once: true });
+    img.addEventListener("error", done, { once: true });
+  });
+
+  // Покадрово: абзацы, слова, шапка
+  let lastY = -1, lastH = -1;
+  function frame() {
+    const y = window.scrollY, vh = window.innerHeight;
+    if (y !== lastY || vh !== lastH) {
+      lastY = y; lastH = vh;
+      scrubs.forEach((p) => {
+        if (p.classList.contains("is-done")) return;
+        const k = clamp((vh * 0.85 - p.getBoundingClientRect().top) / (vh * 0.4));
+        p.style.opacity = k.toFixed(3);
+        p.style.translate = "0 " + (30 * (1 - k)).toFixed(1) + "px";
+        if (k >= 1) { p.classList.add("is-done"); p.style.opacity = ""; p.style.translate = ""; }
+      });
+      if (ws.length && lit < ws.length) {
+        const r = words.getBoundingClientRect();
+        const atEnd = y + vh >= document.documentElement.scrollHeight - 4;
+        const k = atEnd ? 1 : clamp((vh * 0.85 - r.top) / (r.height + vh * 0.3));
+        const n = Math.round(k * ws.length);
+        for (; lit < n; lit++) ws[lit].classList.add("on");
+      }
+      if (hero) {
+        const k = clamp(y / Math.max(1, hero.offsetHeight));
+        html.style.setProperty("--hero-p", k.toFixed(4));
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+
+/* ==========================================================================
+   ВЛАДЕНИЕ ПРОГРАММАМИ: окошко по клику на карточку (2026-11-30, его просьба)
+   Клик (или Enter) по карточке в #skills открывает небольшое окно: что это за программа,
+   для чего я её использую и шкала уровня. Уровни пробные, выставлены мной (все выше среднего),
+   он посмотрит и поправит: меняются здесь, в TOOL_INFO, поле level (0-100).
+   ========================================================================== */
+(function () {
+  const TOOL_INFO = {
+    "Photoshop": {
+      level: 95,
+      text: "Главный рабочий инструмент. Ретушь, сложные коллажи, предметная съёмка, рекламные макеты и подготовка к печати.",
+      uses: ["Ретушь и цветокоррекция фото", "Коллажи и рекламные макеты", "Посты, баннеры, инфографика"],
+    },
+    "Illustrator": {
+      level: 75,
+      text: "Векторная графика: знаки и логотипы, развёртки упаковки, макеты наружной рекламы и полиграфии.",
+      uses: ["Логотипы и фирменный стиль", "Развёртки упаковки", "Наружная реклама и печать"],
+    },
+    "After Effects": {
+      level: 60,
+      text: "Оживляю статичный дизайн: анимация постов, баннеров и логотипов для соцсетей и экранов.",
+      uses: ["Анимированные посты и Reels", "Анимация логотипов", "Ролики для экранов"],
+    },
+    "Premiere Pro": {
+      level: 60,
+      text: "Монтаж коротких роликов для соцсетей и рекламы: нарезка, титры, музыка.",
+      uses: ["Reels и Stories", "Рекламные ролики", "Титры и звук"],
+    },
+    "ChatGPT": {
+      level: 85,
+      text: "Помощник на старте проекта: идеи, черновики текстов, структура презентаций и концепций.",
+      uses: ["Мозговой штурм и концепции", "Тексты для постов", "Промпты для генерации"],
+    },
+    "Claude": {
+      level: 80,
+      text: "Сайты, код и сложные задачи. Этот сайт-портфолио сделан вместе с Claude Code.",
+      uses: ["Сайты и анимация", "Скрипты для рутинной работы", "Разбор больших задач"],
+    },
+    "Syntx": {
+      level: 85,
+      text: "Сервис с доступом к разным нейросетям для картинок и видео. Пользуюсь около года.",
+      uses: ["Герои и сцены для рекламы", "Фоны и предметные сцены", "Короткие видео"],
+    },
+  };
+  const SEGMENTS = 20;   // чёрточек в шкале, одна = 5 %
+
+  function levelName(v) {
+    if (v >= 90) return "Эксперт";
+    if (v >= 75) return "Продвинутый";
+    return "Уверенный";
+  }
+
+  const cards = [...document.querySelectorAll("#skills .tool-card")];
+  if (!cards.length) return;
+
+  // Окно одно на всю страницу
+  const pop = document.createElement("div");
+  pop.className = "tool-pop";
+  pop.hidden = true;
+  pop.innerHTML =
+    '<div class="tool-pop__window" role="dialog" aria-modal="true" aria-labelledby="tool-pop-name">' +
+      '<button class="tool-pop__close" type="button" aria-label="Закрыть">&times;</button>' +
+      '<div class="tool-pop__head"><img class="tool-pop__icon" alt=""><div>' +
+        '<p class="tool-pop__name" id="tool-pop-name"></p><p class="tool-pop__kind"></p></div></div>' +
+      '<p class="tool-pop__text"></p>' +
+      '<ul class="tool-pop__uses"></ul>' +
+      '<div class="tool-pop__level">' +
+        '<div class="tool-pop__level-row"><span class="tool-pop__level-name"></span><span class="tool-pop__level-num"></span></div>' +
+        '<div class="tool-pop__bar" aria-hidden="true">' + "<i></i>".repeat(SEGMENTS) + "</div>" +
+      "</div>" +
+    "</div>";
+  document.body.appendChild(pop);
+  const win = pop.querySelector(".tool-pop__window");
+  const bar = [...pop.querySelectorAll(".tool-pop__bar i")];
+  let lastCard = null;
+
+  function open(card) {
+    const name = card.querySelector(".tool-card__name").textContent.trim();
+    const info = TOOL_INFO[name];
+    if (!info) return;
+    lastCard = card;
+    pop.querySelector(".tool-pop__icon").src = card.querySelector(".tool-card__icon").getAttribute("src");
+    pop.querySelector(".tool-pop__name").textContent = name;
+    pop.querySelector(".tool-pop__kind").textContent = card.querySelector(".tool-card__text").textContent;
+    pop.querySelector(".tool-pop__text").textContent = info.text;
+    pop.querySelector(".tool-pop__uses").innerHTML = info.uses.map((u) => "<li>" + u + "</li>").join("");
+    pop.querySelector(".tool-pop__level-name").textContent = "Уровень: " + levelName(info.level);
+    pop.querySelector(".tool-pop__level-num").textContent = info.level + "%";
+    win.setAttribute("aria-description", "Уровень " + info.level + " из 100");
+    const filled = Math.round(info.level / (100 / SEGMENTS));
+    bar.forEach((seg) => { seg.style.transitionDelay = "0s"; seg.classList.remove("is-on"); });
+    pop.hidden = false;
+    document.documentElement.classList.add("tool-pop-open");
+    void pop.offsetWidth;
+    // Шкала заливается по чёрточкам слева направо
+    bar.forEach((seg, i) => {
+      seg.style.transitionDelay = i * 0.035 + "s";
+      seg.classList.toggle("is-on", i < filled);
+    });
+    pop.querySelector(".tool-pop__close").focus();
+  }
+
+  function close() {
+    if (pop.hidden) return;
+    pop.hidden = true;
+    document.documentElement.classList.remove("tool-pop-open");
+    if (lastCard) lastCard.focus({ preventScroll: true });
+  }
+
+  cards.forEach((card) => {
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-haspopup", "dialog");
+    card.addEventListener("click", () => open(card));
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        open(card);
+      }
+    });
+  });
+
+  // Закрыть: крестик, клик мимо окна, Esc
+  pop.addEventListener("click", (event) => {
+    if (event.target === pop || event.target.closest(".tool-pop__close")) close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (pop.hidden) return;
+    if (event.key === "Escape") close();
+    if (event.key === "Tab") {   // в окне одна кнопка — фокус не уходит из окна
+      event.preventDefault();
+      pop.querySelector(".tool-pop__close").focus();
+    }
   });
 })();
