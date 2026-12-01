@@ -5439,7 +5439,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const hero = document.getElementById("hero");
   const phoneTouch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;   // телефон: шапка без эффекта ухода
   const scene = hero && hero.querySelector(".hero__scene");
-  if (scene) {
+  // Телефон (2026-12-01): высота шапки закрепляется в пикселях один раз. Иначе адресная строка браузера,
+  // прячась и появляясь при прокрутке, меняет высоту экрана - картинка шапки «дышит» и всё подтормаживает.
+  // Пересчёт только при смене ширины (поворот телефона).
+  if (hero && phoneTouch) {
+    let heroW = 0;
+    const fixHero = () => {
+      if (window.innerWidth === heroW) return;
+      heroW = window.innerWidth;
+      document.documentElement.style.setProperty("--hero-h", window.innerHeight + "px");
+    };
+    fixHero();
+    window.addEventListener("resize", fixHero);
+  }
+  if (scene && !phoneTouch) {
     const shade = document.createElement("div");
     shade.className = "hero__shade"; shade.setAttribute("aria-hidden", "true");
     scene.appendChild(shade);

@@ -9058,3 +9058,19 @@ html.tool-pop-open, html.tool-pop-open body { overflow: hidden; }
 /* Свайп в стороны в просмотре - только листание картинок, не жест браузера «назад» (2026-11-30) */
 .lightbox, .lightbox * { touch-action: pan-y; }
 html, body { overscroll-behavior-x: none; }
+
+/* ==========================================================================
+   ШАПКА НА ТЕЛЕФОНЕ НЕ «ДЫШИТ» (2026-12-01, его жалоба: при прокрутке картинка шапки
+   увеличивалась-уменьшалась и всё подтормаживало).
+   Причина: высота шапки шла от высоты экрана, а она меняется, когда адресная строка прячется.
+   Теперь высота - в пикселях (--hero-h ставит script.js один раз), без «отъезда» и сдвигов.
+   ========================================================================== */
+@media (hover: none) and (pointer: coarse) {
+  main > .section.hero,
+  .hero { min-height: var(--hero-h, 100svh); height: var(--hero-h, auto); }
+  html.is-smooth .hero__scene,
+  html.is-smooth .hero__scene.is-settle,
+  html.is-smooth .hero__scene.is-settled { translate: none; scale: none; transition: none; }
+  html.is-smooth .hero__grid { opacity: 1; translate: none; }
+  .hero__shade { display: none; }
+}
